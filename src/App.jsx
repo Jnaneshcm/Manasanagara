@@ -14,11 +14,41 @@ const defaultResidents = [
   },
 ];
 
+  
+
+
 const galleryImages = [
-  'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=900&q=80',
-  'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=900&q=80',
-  'https://images.unsplash.com/photo-1494526585095-c41746248156?auto=format&fit=crop&w=900&q=80',
+  {
+    id: 1,
+    title: "Rajyotsava",
+    photos: [
+      "https://6a5d355653cbb51f47854932.imgix.net/Manasanagara/ManasanagaraEvent1.jpeg?auto=format&fit=crop&w=900&q=80",
+      'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=900&q=80',
+      'https://images.unsplash.com/photo-1494526585095-c41746248156?auto=format&fit=crop&w=900&q=80',
+    ],
+  },
+  {
+    id: 2,
+    title: "Sports Day",
+    photos: [
+      "/images/SportsDay/photo1.jpg",
+      "/images/SportsDay/photo2.jpg",
+      "/images/SportsDay/photo3.jpg",
+    ],
+  },
+  {
+    id: 3,
+    title: "Independence Day",
+    photos: [
+      "/images/IndependenceDay/photo1.jpg",
+      "/images/IndependenceDay/photo2.jpg",
+      "/images/IndependenceDay/photo3.jpg",
+      "/images/IndependenceDay/photo4.jpg",
+      "/images/IndependenceDay/photo5.jpg",
+    ],
+  },
 ];
+
 
 const aboutSections = [
   {
@@ -42,27 +72,18 @@ const aboutSections = [
 ];
 
 const managementMembers = [
-  { name: 'Mr. Ravi Shankar', designation: 'President', phone: '+91 98765 0001' },
-  { name: 'Ms. Anitha Rao', designation: 'Secretary', phone: '+91 98765 0002' },
+  { name: 'Mr. Vedhavyasa', designation: 'President', phone: '+91 9448230125' },
+  { name: 'Mr. Sridhar Murthy', designation: 'Secretary', phone: '+91 9449931318' },
   { name: 'Mr. Suresh Menon', designation: 'Treasurer', phone: '+91 98765 0003' },
 ];
 
 const leadershipHistory = [
   {
-    name: 'Mr. Prakash Nair',
+    name: 'Mr. Ramana Nayak',
     duration: '2018 - 2020',
     summary: 'Led the neighbourhood through several safety and beautification initiatives that strengthened community pride.',
   },
-  {
-    name: 'Mrs. Leela Kumar',
-    duration: '2020 - 2022',
-    summary: 'Focused on digital communications and event coordination that improved resident engagement across the community.',
-  },
-  {
-    name: 'Mr. Arjun Bhat',
-    duration: '2022 - 2024',
-    summary: 'Strengthened resident participation and introduced more structured support for families and senior members.',
-  },
+  
 ];
 
 function App() {
@@ -134,6 +155,17 @@ function App() {
     });
     setView('admin');
   };
+
+  const [selectedEvent, setSelectedEvent] = useState(null);
+
+const openGallery = (event) => {
+  setSelectedEvent(event);
+};
+
+  const closeGallery = () => {
+    setSelectedEvent(null);
+  };
+
 
   const renderInfoCard = (section) => (
     <article key={section.title} className="info-card">
@@ -359,20 +391,77 @@ function App() {
               </div>
             </section>
 
-            <section id="gallery" className="section-card">
-              <div className="section-header">
-                <div>
-                  <p className="eyebrow">Moments from our community</p>
-                  <h3>Gallery</h3>
-                </div>
-              </div>
-              <div className="gallery-grid">
-                {galleryImages.map((image, index) => (
-                  <img key={image} src={image} alt={`Community event ${index + 1}`} />
-                ))}
-              </div>
-            </section>
+           <section id="gallery" className="section-card">
 
+  <div className="section-header">
+    <div>
+      <p className="eyebrow">Moments from our community</p>
+      <h3>Gallery</h3>
+    </div>
+  </div>
+
+  {!selectedEvent ? (
+
+    <div className="gallery-grid">
+
+      {galleryImages.map((event) => (
+
+        <div key={event.id} className="event-card">
+
+          <img
+            src={event.photos[0]}
+            alt={event.title}
+            className="event-cover"
+          />
+
+          <h3>{event.title}</h3>
+
+          <button
+            type="button"
+            onClick={() => openGallery(event)}
+          >
+            View Album
+          </button>
+
+        </div>
+
+      ))}
+
+    </div>
+
+  ) : (
+
+    <>
+
+      <button
+        type="button"
+        className="secondary-btn"
+        onClick={closeGallery}
+      >
+        ← Back to Albums
+      </button>
+
+      <h2>{selectedEvent.title}</h2>
+
+      <div className="gallery-grid">
+
+        {selectedEvent.photos.map((photo, index) => (
+
+          <img
+            key={index}
+            src={photo}
+            alt={`Photo ${index + 1}`}
+          />
+
+        ))}
+
+      </div>
+
+    </>
+
+  )}
+
+</section>
             <section id="contact" className="section-card">
               <div className="section-header">
                 <div>
