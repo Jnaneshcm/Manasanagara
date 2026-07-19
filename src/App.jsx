@@ -29,7 +29,7 @@ const galleryImages = [
   },
   {
     id: 2,
-    title: "Sports Day",
+    title: "Madduramma",
     photos: [
       "/images/SportsDay/ManasanagaraEvent1.jpeg",
       "/images/SportsDay/photo2.jpg",
@@ -72,9 +72,9 @@ const aboutSections = [
 ];
 
 const managementMembers = [
-  { name: 'Mr. Vedhavyasa', designation: 'President', phone: '+91 9448230125' },
-  { name: 'Mr. Sridhar Murthy', designation: 'Secretary', phone: '+91 9449931318' },
-  { name: 'Mr. Suresh Menon', designation: 'Treasurer', phone: '+91 98765 0003' },
+  { name: 'Mr. Vedhavyasa', designation: 'President', phone: '+91 9448230125', photo: '/images/management/vedhavyasa.jpeg' },
+  { name: 'Mr. Sridhar Murthy', designation: 'Secretary', phone: '+91 9449931318', photo: '' },
+  { name: 'Mr. Suresh Menon', designation: 'Treasurer', phone: '+91 98765 0003', photo: '' },
 ];
 
 const leadershipHistory = [
@@ -238,6 +238,13 @@ const openGallery = (event) => {
             <div className="card-grid">
               {managementMembers.map((member) => (
                 <article key={member.name} className="info-card">
+                  {member.photo ? (
+                    <img src={member.photo} alt={`${member.name} portrait`} className="member-photo" />
+                  ) : (
+                    <div className="member-photo member-photo-placeholder" aria-label={`${member.name} photo placeholder`}>
+                      <span>Photo</span>
+                    </div>
+                  )}
                   <h4>{member.name}</h4>
                   <p><strong>Designation:</strong> {member.designation}</p>
                   <p><strong>Phone:</strong> {member.phone}</p>
