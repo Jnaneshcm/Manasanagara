@@ -113,7 +113,12 @@ function App() {
     setResidents((current) => [savedResident, ...current]);
     setResidentForm({ name: '', houseNumber: '', phoneNumber: '', address: '', membershipType: '' });
     setEditingId(null);
-    setStatus('Resident saved successfully.');
+
+    if (savedResident.storedInFirebase === false) {
+      setStatus('Resident saved locally. Please enable Firestore rules or check your Firebase project connection to sync to the cloud.');
+    } else {
+      setStatus('Resident saved successfully.');
+    }
   };
 
   const startEdit = (resident) => {

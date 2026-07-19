@@ -1,6 +1,8 @@
 import { initializeApp } from 'firebase/app';
 import { addDoc, collection, getFirestore, onSnapshot, orderBy, query } from 'firebase/firestore';
 
+const STORAGE_KEY = 'manasanagara-residents';
+
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'AIzaSyCO7DekNI51NPYvz_Pgng7zDaInL2rDXNc',
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'manasanagara-ac46f.firebaseapp.com',
@@ -10,19 +12,94 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID || '1:565110208467:web:4bbc15b62067bfc5d9a126',
 };
 
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
+let app;
+let db;
+
+try {
+  app = initializeApp(firebaseConfig);
+  db = getFirestore(app);
+} catch (error) {
+  console.error('Firebase initialization failed:', error);
+}
+
+function readCachedResidents() {
+  if (typeof window === 'undefined') {
+    return [];
+  }
+
+  try {
+    const storedValue = window.localStorage.getItem(STORAGE_KEY);
+    return storedValue ? JSON.parse(storedValue) : [];
+  } catch (error) {
+    console.error('Unable to read cached residents:', error);
+    return [];
+  }
+}
+
+function writeCachedResidents(residents) {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(residents));
+  } catch (error) {
+    console.error('Unable to save cached residents:', error);
+  }
+}
 
 export function subscribeToResidents(callback) {
-  const residentsQuery = query(collection(db, 'residents'), orderBy('createdAt', 'desc'));
+  const cachedResidents = readCachedResidents();
+  callback(cachedResidents);
 
-  return onSnapshot(residentsQuery, (snapshot) => {
-    const residents = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
-    callback(residents);
-  });
+  if (!db) {
+    return () => {};
+  }
+
+  try {
+    const residentsQuery = query(collection(db, 'residents'), orderBy('createdAt', 'desc'));
+
+    return onSnapshot(
+      residentsQuery,
+      (snapshot) => {
+        const residents = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+        writeCachedResidents(residents);
+        callback(residents);
+      },
+      (error) => {
+        console.error('Firestore subscription error:', error);
+        callback(readCachedResidents());
+      },
+    );
+  } catch (error) {
+    console.error('Firestore setup error:', error);
+    return () => {};
+  }
 }
 
 export async function saveResident(resident) {
-  const docRef = await addDoc(collection(db, 'residents'), resident);
-  return { ...resident, id: docRef.id };
+  const fallbackResident = {
+    ...resident,
+    id: `local-${Date.now()}`,
+    createdAt: resident.createdAt || new Date().toISOString(),
+  };
+
+  if (!db) {
+    const nextResidents = [...readCachedResidents(), fallbackResident];
+    writeCachedResidents(nextResidents);
+    return { ...fallbackResident, storedInFirebase: false, note: 'Firebase is not available.' };
+  }
+
+  try {
+    const docRef = await addDoc(collection(db, 'residents'), resident);
+    const savedResident = { ...resident, id: docRef.id };
+    const nextResidents = [savedResident, ...readCachedResidents()];
+    writeCachedResidents(nextResidents);
+    return { ...savedResident, storedInFirebase: true };
+  } catch (error) {
+    console.error('Unable to save resident to Firestore:', error);
+    const nextResidents = [fallbackResident, ...readCachedResidents()];
+    writeCachedResidents(nextResidents);
+    return { ...fallbackResident, storedInFirebase: false, error };
+  }
 }
