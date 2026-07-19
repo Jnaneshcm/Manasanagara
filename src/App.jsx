@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import './App.css';
 import logo from './assets/logo.svg';
-import { saveResident, subscribeToResidents } from './firebase';
+import { FIREBASE_PROJECT_ID, getFirebaseConnectionState, saveResident, subscribeToResidents } from './firebase';
 
 const defaultResidents = [
   {
@@ -79,10 +79,12 @@ function App() {
   const [residents, setResidents] = useState(defaultResidents);
   const [status, setStatus] = useState('');
   const [editingId, setEditingId] = useState(null);
+  const [firebaseConnectionState, setFirebaseConnectionState] = useState(getFirebaseConnectionState());
 
   useEffect(() => {
     const unsubscribe = subscribeToResidents((nextResidents) => {
       setResidents(nextResidents && nextResidents.length ? nextResidents : defaultResidents);
+      setFirebaseConnectionState(getFirebaseConnectionState());
     });
 
     return () => unsubscribe && unsubscribe();
@@ -259,6 +261,9 @@ function App() {
               <div>
                 <p className="eyebrow">Protected area</p>
                 <h3>Admin Dashboard</h3>
+              </div>
+              <div className={`connection-pill ${firebaseConnectionState === 'connected' ? 'connected' : 'disconnected'}`}>
+                {firebaseConnectionState === 'connected' ? 'Connected to Firebase' : 'Firebase unavailable'}
               </div>
               <button className="secondary-btn" type="button" onClick={() => setView('home')}>Back to site</button>
             </div>

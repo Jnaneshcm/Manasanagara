@@ -1,6 +1,8 @@
 import { initializeApp } from 'firebase/app';
 import { addDoc, collection, getFirestore, onSnapshot, orderBy, query } from 'firebase/firestore';
 
+export const FIREBASE_PROJECT_ID = 'manasanagara-ac46f';
+
 const STORAGE_KEY = 'manasanagara-residents';
 
 const firebaseConfig = {
@@ -14,12 +16,19 @@ const firebaseConfig = {
 
 let app;
 let db;
+let connectionState = 'checking';
 
 try {
   app = initializeApp(firebaseConfig);
   db = getFirestore(app);
+  connectionState = 'connected';
 } catch (error) {
   console.error('Firebase initialization failed:', error);
+  connectionState = 'error';
+}
+
+export function getFirebaseConnectionState() {
+  return connectionState;
 }
 
 function readCachedResidents() {
@@ -68,11 +77,13 @@ export function subscribeToResidents(callback) {
       },
       (error) => {
         console.error('Firestore subscription error:', error);
+        connectionState = 'error';
         callback(readCachedResidents());
       },
     );
   } catch (error) {
     console.error('Firestore setup error:', error);
+    connectionState = 'error';
     return () => {};
   }
 }
@@ -98,6 +109,7 @@ export async function saveResident(resident) {
     return { ...savedResident, storedInFirebase: true };
   } catch (error) {
     console.error('Unable to save resident to Firestore:', error);
+    connectionState = 'error';
     const nextResidents = [fallbackResident, ...readCachedResidents()];
     writeCachedResidents(nextResidents);
     return { ...fallbackResident, storedInFirebase: false, error };

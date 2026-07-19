@@ -219,6 +219,31 @@ main {
   font-size: 1rem;
 }
 
+.connection-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  border: 1px solid #dce6f3;
+  background: #f6f9fd;
+  color: #43607d;
+}
+
+.connection-pill.connected {
+  background: #e8f9ef;
+  color: #1d7a45;
+  border-color: #b2e1c1;
+}
+
+.connection-pill.disconnected {
+  background: #fff4f2;
+  color: #b33a2f;
+  border-color: #f3c3bc;
+}
+
 .pdf-card {
   max-width: 640px;
   padding: 24px;
