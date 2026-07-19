@@ -31,7 +31,7 @@ const galleryImages = [
     id: 2,
     title: "Sports Day",
     photos: [
-      "/images/SportsDay/photo1.jpg",
+      "/images/SportsDay/ManasanagaraEvent1.jpeg",
       "/images/SportsDay/photo2.jpg",
       "/images/SportsDay/photo3.jpg",
     ],
@@ -40,7 +40,7 @@ const galleryImages = [
     id: 3,
     title: "Independence Day",
     photos: [
-      "/images/IndependenceDay/photo1.jpg",
+      "/images/IndependenceDay/ManasanagaraEvent1.jpeg",
       "/images/IndependenceDay/photo2.jpg",
       "/images/IndependenceDay/photo3.jpg",
       "/images/IndependenceDay/photo4.jpg",
@@ -113,6 +113,11 @@ function App() {
 
   const totalFamilies = useMemo(() => residents.length, [residents]);
 
+  const openAdminArea = () => {
+    setStatus('');
+    setView(isAdmin ? 'admin' : 'admin-login');
+  };
+
   const handleLogin = (event) => {
     event.preventDefault();
     if (credentials.username === 'admin' && credentials.password === 'manasagara@2026') {
@@ -126,6 +131,12 @@ function App() {
 
   const handleResidentSubmit = async (event) => {
     event.preventDefault();
+    if (!isAdmin) {
+      setStatus('Please log in as admin to add resident details.');
+      setView('admin-login');
+      return;
+    }
+
     if (!residentForm.name || !residentForm.houseNumber || !residentForm.phoneNumber) {
       setStatus('Please fill the required resident fields.');
       return;
@@ -145,6 +156,12 @@ function App() {
   };
 
   const startEdit = (resident) => {
+    if (!isAdmin) {
+      setStatus('Please log in as admin to edit resident details.');
+      setView('admin-login');
+      return;
+    }
+
     setEditingId(resident.id);
     setResidentForm({
       name: resident.name,
@@ -154,6 +171,15 @@ function App() {
       membershipType: resident.membershipType || '',
     });
     setView('admin');
+  };
+
+  const handleLogout = () => {
+    setIsAdmin(false);
+    setCredentials({ username: '', password: '' });
+    setResidentForm({ name: '', houseNumber: '', phoneNumber: '', address: '', membershipType: '' });
+    setEditingId(null);
+    setStatus('Admin logged out.');
+    setView('admin-login');
   };
 
   const [selectedEvent, setSelectedEvent] = useState(null);
@@ -195,7 +221,7 @@ const openGallery = (event) => {
           <a href="#residents" onClick={() => setView('residents')}>Residents</a>
           <a href="#gallery" onClick={() => setView('home')}>Gallery</a>
           <a href="#contact" onClick={() => setView('home')}>Contact</a>
-          <a href="#admin" onClick={() => setView('admin')}>Admin</a>
+          <a href="#admin" onClick={openAdminArea}>Admin</a>
         </nav>
       </header>
 
@@ -287,6 +313,35 @@ const openGallery = (event) => {
               </table>
             </div>
           </section>
+        ) : view === 'admin-login' ? (
+          <section id="admin" className="section-card admin-panel">
+            <div className="section-header">
+              <div>
+                <p className="eyebrow">Protected area</p>
+                <h3>Admin Login</h3>
+              </div>
+              <button className="secondary-btn" type="button" onClick={() => setView('home')}>Back to site</button>
+            </div>
+
+            <form className="auth-form" onSubmit={handleLogin}>
+              <h4>Sign in to manage residents</h4>
+              <input
+                type="text"
+                placeholder="Username"
+                value={credentials.username}
+                onChange={(event) => setCredentials({ ...credentials, username: event.target.value })}
+              />
+              <input
+                type="password"
+                placeholder="Password"
+                value={credentials.password}
+                onChange={(event) => setCredentials({ ...credentials, password: event.target.value })}
+              />
+              <button type="submit">Login</button>
+            </form>
+
+            {status ? <p className="status-text">{status}</p> : null}
+          </section>
         ) : view === 'admin' ? (
           <section id="admin" className="section-card admin-panel">
             <div className="section-header">
@@ -297,6 +352,7 @@ const openGallery = (event) => {
               <div className={`connection-pill ${firebaseConnectionState === 'connected' ? 'connected' : 'disconnected'}`}>
                 {firebaseConnectionState === 'connected' ? 'Connected to Firebase' : 'Firebase unavailable'}
               </div>
+              <button className="secondary-btn" type="button" onClick={handleLogout}>Logout</button>
               <button className="secondary-btn" type="button" onClick={() => setView('home')}>Back to site</button>
             </div>
 
