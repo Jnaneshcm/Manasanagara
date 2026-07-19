@@ -1,0 +1,384 @@
+import { useEffect, useMemo, useState } from 'react';
+import './App.css';
+import logo from './assets/logo.svg';
+import { saveResident, subscribeToResidents } from './firebase';
+
+const defaultResidents = [
+  {
+    id: 'sample-1',
+    name: 'Ramesh Kumar',
+    houseNumber: 'A-101',
+    phoneNumber: '+91 98765 43210',
+    address: 'Manasagara, Bangalore',
+    membershipType: 'Family',
+  },
+];
+
+const galleryImages = [
+  'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=900&q=80',
+  'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=900&q=80',
+  'https://images.unsplash.com/photo-1494526585095-c41746248156?auto=format&fit=crop&w=900&q=80',
+];
+
+const aboutSections = [
+  {
+    title: 'Management',
+    body: 'A dedicated management team supports the community through coordination, communication, and planning of resident activities.',
+    actionLabel: 'View Management Team',
+    actionTarget: 'management',
+  },
+  {
+    title: 'By-Law Details',
+    body: 'Community guidelines promote harmony, safety, and shared responsibility for all residents and visitors.',
+    actionLabel: 'Open By-Laws',
+    actionTarget: 'bylaws',
+  },
+  {
+    title: 'Leadership History',
+    body: 'Over the years, the society has grown through committed leadership and collective participation in meaningful initiatives.',
+    actionLabel: 'View Leadership History',
+    actionTarget: 'leadership',
+  },
+];
+
+const managementMembers = [
+  { name: 'Mr. Ravi Shankar', designation: 'President', phone: '+91 98765 0001' },
+  { name: 'Ms. Anitha Rao', designation: 'Secretary', phone: '+91 98765 0002' },
+  { name: 'Mr. Suresh Menon', designation: 'Treasurer', phone: '+91 98765 0003' },
+];
+
+const leadershipHistory = [
+  {
+    name: 'Mr. Prakash Nair',
+    duration: '2018 - 2020',
+    summary: 'Led the neighbourhood through several safety and beautification initiatives that strengthened community pride.',
+  },
+  {
+    name: 'Mrs. Leela Kumar',
+    duration: '2020 - 2022',
+    summary: 'Focused on digital communications and event coordination that improved resident engagement across the community.',
+  },
+  {
+    name: 'Mr. Arjun Bhat',
+    duration: '2022 - 2024',
+    summary: 'Strengthened resident participation and introduced more structured support for families and senior members.',
+  },
+];
+
+function App() {
+  const [view, setView] = useState('home');
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [credentials, setCredentials] = useState({ username: '', password: '' });
+  const [residentForm, setResidentForm] = useState({
+    name: '',
+    houseNumber: '',
+    phoneNumber: '',
+    address: '',
+    membershipType: '',
+  });
+  const [residents, setResidents] = useState(defaultResidents);
+  const [status, setStatus] = useState('');
+  const [editingId, setEditingId] = useState(null);
+
+  useEffect(() => {
+    const unsubscribe = subscribeToResidents((nextResidents) => {
+      setResidents(nextResidents && nextResidents.length ? nextResidents : defaultResidents);
+    });
+
+    return () => unsubscribe && unsubscribe();
+  }, []);
+
+  const totalFamilies = useMemo(() => residents.length, [residents]);
+
+  const handleLogin = (event) => {
+    event.preventDefault();
+    if (credentials.username === 'admin' && credentials.password === 'manasagara@2026') {
+      setView('admin');
+      setIsAdmin(true);
+      setStatus('Welcome admin. You can add or update resident details.');
+    } else {
+      setStatus('Invalid admin credentials.');
+    }
+  };
+
+  const handleResidentSubmit = async (event) => {
+    event.preventDefault();
+    if (!residentForm.name || !residentForm.houseNumber || !residentForm.phoneNumber) {
+      setStatus('Please fill the required resident fields.');
+      return;
+    }
+
+    const payload = { ...residentForm, createdAt: new Date().toISOString() };
+    const savedResident = await saveResident(payload);
+    setResidents((current) => [savedResident, ...current]);
+    setResidentForm({ name: '', houseNumber: '', phoneNumber: '', address: '', membershipType: '' });
+    setEditingId(null);
+    setStatus('Resident saved successfully.');
+  };
+
+  const startEdit = (resident) => {
+    setEditingId(resident.id);
+    setResidentForm({
+      name: resident.name,
+      houseNumber: resident.houseNumber,
+      phoneNumber: resident.phoneNumber,
+      address: resident.address,
+      membershipType: resident.membershipType || '',
+    });
+    setView('admin');
+  };
+
+  const renderInfoCard = (section) => (
+    <article key={section.title} className="info-card">
+      <h4>{section.title}</h4>
+      <p>{section.body}</p>
+      <button type="button" className="link-btn" onClick={() => setView(section.actionTarget)}>
+        {section.actionLabel}
+      </button>
+    </article>
+  );
+
+  return (
+    <div className="page-shell">
+      <header className="topbar">
+        <div className="brand-wrap">
+          <img src={logo} alt="Manasagara logo" className="brand-logo" />
+          <div>
+            <p className="eyebrow">Community Association • Bangalore</p>
+            <h1>MANASAGARA</h1>
+            <p className="subtext">A vibrant neighbourhood where families thrive together.</p>
+          </div>
+        </div>
+        <nav className="nav-links">
+          <a href="#home" onClick={() => setView('home')}>Home</a>
+          <a href="#about" onClick={() => setView('home')}>About</a>
+          <a href="#membership" onClick={() => setView('home')}>Membership</a>
+          <a href="#residents" onClick={() => setView('residents')}>Residents</a>
+          <a href="#gallery" onClick={() => setView('home')}>Gallery</a>
+          <a href="#contact" onClick={() => setView('home')}>Contact</a>
+          <a href="#admin" onClick={() => setView('admin')}>Admin</a>
+        </nav>
+      </header>
+
+      <main>
+        {view === 'management' ? (
+          <section className="section-card">
+            <div className="section-header">
+              <div>
+                <p className="eyebrow">Community support</p>
+                <h3>Management Team</h3>
+              </div>
+              <button className="secondary-btn" type="button" onClick={() => setView('home')}>Back to home</button>
+            </div>
+            <div className="card-grid">
+              {managementMembers.map((member) => (
+                <article key={member.name} className="info-card">
+                  <h4>{member.name}</h4>
+                  <p><strong>Designation:</strong> {member.designation}</p>
+                  <p><strong>Phone:</strong> {member.phone}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+        ) : view === 'bylaws' ? (
+          <section className="section-card">
+            <div className="section-header">
+              <div>
+                <p className="eyebrow">Association documents</p>
+                <h3>By-Laws</h3>
+              </div>
+              <button className="secondary-btn" type="button" onClick={() => setView('home')}>Back to home</button>
+            </div>
+            <div className="pdf-card">
+              <h4>Association By-Laws</h4>
+              <p>This section is ready to display the official PDF document for the association by-laws.</p>
+              <a className="primary-btn" href="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf" target="_blank" rel="noreferrer">Open By-Laws PDF</a>
+            </div>
+          </section>
+        ) : view === 'leadership' ? (
+          <section className="section-card">
+            <div className="section-header">
+              <div>
+                <p className="eyebrow">Community history</p>
+                <h3>Leadership History</h3>
+              </div>
+              <button className="secondary-btn" type="button" onClick={() => setView('home')}>Back to home</button>
+            </div>
+            <div className="card-grid">
+              {leadershipHistory.map((leader) => (
+                <article key={leader.name} className="info-card">
+                  <h4>{leader.name}</h4>
+                  <p><strong>Duration:</strong> {leader.duration}</p>
+                  <p>{leader.summary}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+        ) : view === 'residents' ? (
+          <section className="section-card">
+            <div className="section-header">
+              <div>
+                <p className="eyebrow">Resident directory</p>
+                <h3>Resident Directory</h3>
+              </div>
+              <button className="secondary-btn" type="button" onClick={() => setView('home')}>Back to home</button>
+            </div>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>House</th>
+                    <th>Phone</th>
+                    <th>Address</th>
+                    <th>Membership Type</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {residents.map((resident) => (
+                    <tr key={resident.id || resident.houseNumber}>
+                      <td>{resident.name}</td>
+                      <td>{resident.houseNumber}</td>
+                      <td>{resident.phoneNumber}</td>
+                      <td>{resident.address}</td>
+                      <td>{resident.membershipType || 'N/A'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ) : view === 'admin' ? (
+          <section id="admin" className="section-card admin-panel">
+            <div className="section-header">
+              <div>
+                <p className="eyebrow">Protected area</p>
+                <h3>Admin Dashboard</h3>
+              </div>
+              <button className="secondary-btn" type="button" onClick={() => setView('home')}>Back to site</button>
+            </div>
+
+            <div className="admin-grid">
+              <form className="auth-form resident-form" onSubmit={handleResidentSubmit}>
+                <h4>{editingId ? 'Edit Resident' : 'Add Resident'}</h4>
+                <input type="text" placeholder="Name" value={residentForm.name} onChange={(event) => setResidentForm({ ...residentForm, name: event.target.value })} />
+                <input type="text" placeholder="House Number" value={residentForm.houseNumber} onChange={(event) => setResidentForm({ ...residentForm, houseNumber: event.target.value })} />
+                <input type="text" placeholder="Phone Number" value={residentForm.phoneNumber} onChange={(event) => setResidentForm({ ...residentForm, phoneNumber: event.target.value })} />
+                <input type="text" placeholder="Address" value={residentForm.address} onChange={(event) => setResidentForm({ ...residentForm, address: event.target.value })} />
+                <input type="text" placeholder="Membership Type" value={residentForm.membershipType} onChange={(event) => setResidentForm({ ...residentForm, membershipType: event.target.value })} />
+                <button type="submit">{editingId ? 'Update Resident' : 'Add Resident'}</button>
+              </form>
+
+              <div className="admin-table-card">
+                <h4>Resident Directory</h4>
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Name</th>
+                        <th>House</th>
+                        <th>Phone</th>
+                        <th>Address</th>
+                        <th>Membership Type</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {residents.map((resident) => (
+                        <tr key={resident.id || resident.houseNumber}>
+                          <td>{resident.name}</td>
+                          <td>{resident.houseNumber}</td>
+                          <td>{resident.phoneNumber}</td>
+                          <td>{resident.address}</td>
+                          <td>{resident.membershipType || 'N/A'}</td>
+                          <td>
+                            <button type="button" className="link-btn" onClick={() => startEdit(resident)}>Edit</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            {status ? <p className="status-text">{status}</p> : null}
+          </section>
+        ) : (
+          <>
+            <section id="home" className="hero-card">
+              <div className="hero-copy">
+                <p className="eyebrow">Welcome to our community</p>
+                <h2>Home to over 200 families with a strong sense of belonging.</h2>
+                <p>
+                  Manasagara is a close-knit residential area in Bangalore focused on wellness, engagement, and shared community pride.
+                </p>
+              </div>
+              <div className="hero-stats">
+                <div><strong>200+</strong><span>Families</span></div>
+                <div><strong>12+</strong><span>Events</span></div>
+                <div><strong>24/7</strong><span>Community Care</span></div>
+              </div>
+            </section>
+
+            <section id="about" className="section-card">
+              <div className="section-header">
+                <div>
+                  <p className="eyebrow">About the community</p>
+                  <h3>About</h3>
+                </div>
+              </div>
+              <div className="about-grid">
+                {aboutSections.map((section) => renderInfoCard(section))}
+              </div>
+            </section>
+
+            <section id="membership" className="section-card">
+              <div className="section-header">
+                <div>
+                  <p className="eyebrow">Community participation</p>
+                  <h3>Membership</h3>
+                </div>
+                <span className="pill">Open to residents</span>
+              </div>
+              <p className="section-copy">
+                Membership enables residents to stay connected with community updates, celebrations, and management communications.
+              </p>
+              <div className="membership-links">
+                <button type="button" className="secondary-btn" onClick={() => setView('residents')}>View Resident Directory</button>
+              </div>
+            </section>
+
+            <section id="gallery" className="section-card">
+              <div className="section-header">
+                <div>
+                  <p className="eyebrow">Moments from our community</p>
+                  <h3>Gallery</h3>
+                </div>
+              </div>
+              <div className="gallery-grid">
+                {galleryImages.map((image, index) => (
+                  <img key={image} src={image} alt={`Community event ${index + 1}`} />
+                ))}
+              </div>
+            </section>
+
+            <section id="contact" className="section-card">
+              <div className="section-header">
+                <div>
+                  <p className="eyebrow">Get in touch</p>
+                  <h3>Contact Us</h3>
+                </div>
+              </div>
+              <p className="section-copy">Email: community@manasagara.org</p>
+              <p className="section-copy">Phone: +91 80 0000 0000</p>
+              <p className="section-copy">Location: Manasagara, Bangalore</p>
+            </section>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
+
+export default App;
