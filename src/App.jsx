@@ -209,9 +209,9 @@ const openGallery = (event) => {
         <div className="brand-wrap">
           <img src={logo} alt="Manasagara logo" className="brand-logo" />
           <div>
-            <p className="eyebrow">Community Association • Bangalore</p>
-            <h1>MANASAGARA</h1>
-            <p className="subtext">A vibrant neighbourhood where families thrive together.</p>
+            <p className="eyebrow">Community Association</p>
+            <h1>ಮಾನಸನಗರ</h1>
+            <p className="subtext">ಕ್ಷೇಮಾಭಿವೃದ್ದಿ ಸಂಘ,ನಾಗರಬಾವಿ</p>
           </div>
         </div>
         <nav className="nav-links">
