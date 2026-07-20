@@ -73,8 +73,16 @@ const aboutSections = [
 
 const managementMembers = [
   { name: 'Mr. Vedhavyasa', designation: 'President', phone: '+91 9448230125', photo: '/images/management/vedhavyasa.jpeg' },
-  { name: 'Mr. Sridhar Murthy', designation: 'Secretary', phone: '+91 9449931318', photo: '' },
-  { name: 'Mr. Suresh Menon', designation: 'Treasurer', phone: '+91 98765 0003', photo: '' },
+  { name: 'Mrs. Bharathi B M', designation: 'Vice President', phone: '+91 9448230125', photo: '/images/management/Bharathi.jpeg' },
+  { name: 'Mr. KC Lakshmi Narayan', designation: 'Vice President', phone: '+91 9448230125', photo: '/images/management/LakshmiNarayan.jpeg' },
+  { name: 'Mr. Sridhar Murthy', designation: 'General Secretary', phone: '+91 9449931318', photo: '/images/management/Sridhar.jpeg' },
+  { name: 'Mr. C Narayan', designation: 'Treasurer', phone: '+91 98765 0003', photo: '/images/management/Sridhar.jpeg' },
+  { name: 'Mr. S Ramesh', designation: 'Joint Secretary', phone: '+91 9449931318', photo: '/images/management/sRamesh.jpeg' },
+  { name: 'Mr. C M Jnanesh', designation: 'Organising Secretary', phone: '+91 8792212019', photo: '/images/management/Sridhar.jpeg' },
+  { name: 'Mrs. H RamaDevi ', designation: 'Executive Member', phone: '+91 98765 0003', photo: '/images/management/Ramadevi.jpeg' },
+  { name: 'Mrs. Sudha Sridhar ', designation: 'Executive Member', phone: '+91 98765 0003', photo: '/images/management/SudhaSridhar.jpeg' },
+  { name: 'Mr. Narase Gowda ', designation: 'Executive Member', phone: '+91 98765 0003', photo: '/images/management/naraseGowda.jpeg' },
+  
 ];
 
 const leadershipHistory = [

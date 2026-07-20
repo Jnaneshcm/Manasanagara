@@ -213,8 +213,8 @@ main {
 }
 
 .member-photo {
-  width: 100%;
-  aspect-ratio: 4 / 3;
+  width: 25%;
+  aspect-ratio: 3 / 4;
   object-fit: cover;
   border-radius: 14px;
   margin-bottom: 14px;
