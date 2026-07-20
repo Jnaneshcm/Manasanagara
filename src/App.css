@@ -313,6 +313,73 @@ th {
   gap: 20px;
 }
 
+.feedback-grid {
+  display: grid;
+  grid-template-columns: 0.95fr 1.05fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.feedback-form,
+.feedback-list {
+  max-width: none;
+}
+
+.feedback-list {
+  display: grid;
+  gap: 14px;
+}
+
+.feedback-card {
+  padding: 18px;
+  border-radius: 18px;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.96), rgba(232, 247, 255, 0.92));
+  border: 1px solid rgba(120, 200, 255, 0.24);
+  box-shadow: 0 10px 22px rgba(84, 124, 168, 0.08);
+}
+
+.feedback-card-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.feedback-card-header h4,
+.feedback-card-header p,
+.feedback-message {
+  margin: 0;
+}
+
+.feedback-card-header p {
+  color: #6a6684;
+  margin-top: 4px;
+}
+
+.feedback-tag {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.feedback-tag-suggestion {
+  background: rgba(94, 211, 168, 0.18);
+  color: #11694c;
+}
+
+.feedback-tag-complaint {
+  background: rgba(255, 130, 117, 0.16);
+  color: #b4432f;
+}
+
+.feedback-message {
+  margin-top: 14px;
+  color: #17324f;
+  line-height: 1.6;
+}
+
 .admin-table-card {
   background: linear-gradient(165deg, rgba(255, 255, 255, 0.95), rgba(232, 247, 255, 0.92));
   border: 1px solid rgba(120, 200, 255, 0.28);
@@ -332,6 +399,21 @@ th {
   border-radius: 12px;
   font-size: 1rem;
   background: rgba(255, 255, 255, 0.88);
+}
+
+.auth-form select,
+.auth-form textarea {
+  border: 1px solid #ffc68a;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 1rem;
+  background: rgba(255, 255, 255, 0.88);
+  font-family: inherit;
+}
+
+.auth-form textarea {
+  resize: vertical;
+  min-height: 128px;
 }
 
 .status-text {
@@ -357,7 +439,8 @@ th {
   .about-grid,
   .gallery-grid,
   .admin-grid,
-  .card-grid {
+  .card-grid,
+  .feedback-grid {
     grid-template-columns: 1fr 1fr;
   }
 }
@@ -372,7 +455,8 @@ th {
   .about-grid,
   .gallery-grid,
   .admin-grid,
-  .card-grid {
+  .card-grid,
+  .feedback-grid {
     grid-template-columns: 1fr;
   }
 

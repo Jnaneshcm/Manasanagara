@@ -1,7 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import './App.css';
 import logo from './assets/logo.svg';
-import { FIREBASE_PROJECT_ID, getFirebaseConnectionState, saveResident, subscribeToResidents } from './firebase';
+import {
+  getFirebaseConnectionState,
+  saveFeedback,
+  saveResident,
+  subscribeToFeedback,
+  subscribeToResidents,
+} from './firebase';
 
 const defaultResidents = [
   {
@@ -11,6 +17,17 @@ const defaultResidents = [
     phoneNumber: '+91 98765 43210',
     address: 'Manasagara, Bangalore',
     membershipType: 'Family',
+  },
+];
+
+const defaultFeedback = [
+  {
+    id: 'feedback-sample-1',
+    residentName: 'Anita Rao',
+    houseNumber: 'B-204',
+    category: 'suggestion',
+    message: 'Please add a weekend yoga session in the park for all age groups.',
+    createdAt: '2026-07-20T09:00:00.000Z',
   },
 ];
 
@@ -106,7 +123,15 @@ function App() {
     membershipType: '',
   });
   const [residents, setResidents] = useState(defaultResidents);
+  const [feedbackForm, setFeedbackForm] = useState({
+    residentName: '',
+    houseNumber: '',
+    category: 'suggestion',
+    message: '',
+  });
+  const [feedbackEntries, setFeedbackEntries] = useState(defaultFeedback);
   const [status, setStatus] = useState('');
+  const [feedbackStatus, setFeedbackStatus] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [firebaseConnectionState, setFirebaseConnectionState] = useState(getFirebaseConnectionState());
 
@@ -119,7 +144,14 @@ function App() {
     return () => unsubscribe && unsubscribe();
   }, []);
 
-  const totalFamilies = useMemo(() => residents.length, [residents]);
+  useEffect(() => {
+    const unsubscribe = subscribeToFeedback((nextFeedbackEntries) => {
+      setFeedbackEntries(nextFeedbackEntries && nextFeedbackEntries.length ? nextFeedbackEntries : defaultFeedback);
+      setFirebaseConnectionState(getFirebaseConnectionState());
+    });
+
+    return () => unsubscribe && unsubscribe();
+  }, []);
 
   const openAdminArea = () => {
     setStatus('');
@@ -160,6 +192,39 @@ function App() {
       setStatus('Resident saved locally. Please enable Firestore rules or check your Firebase project connection to sync to the cloud.');
     } else {
       setStatus('Resident saved successfully.');
+    }
+  };
+
+  const handleFeedbackSubmit = async (event) => {
+    event.preventDefault();
+
+    if (!feedbackForm.residentName || !feedbackForm.houseNumber || !feedbackForm.message) {
+      setFeedbackStatus('Please fill your name, house number, and message.');
+      return;
+    }
+
+    const payload = {
+      ...feedbackForm,
+      createdAt: new Date().toISOString(),
+    };
+
+    const savedFeedback = await saveFeedback(payload);
+    setFeedbackEntries((current) => [savedFeedback, ...current]);
+    setFeedbackForm({
+      residentName: '',
+      houseNumber: '',
+      category: 'suggestion',
+      message: '',
+    });
+
+    if (savedFeedback.storedInFirebase === false) {
+      setFeedbackStatus('Your feedback was saved on this device. Please check Firebase permissions to sync it online.');
+    } else {
+      setFeedbackStatus(
+        savedFeedback.category === 'complaint'
+          ? 'Your complaint has been submitted successfully.'
+          : 'Your suggestion has been submitted successfully.',
+      );
     }
   };
 
@@ -227,6 +292,7 @@ const openGallery = (event) => {
           <a href="#about" onClick={() => setView('home')}>About</a>
           <a href="#membership" onClick={() => setView('home')}>Membership</a>
           <a href="#residents" onClick={() => setView('residents')}>Residents</a>
+          <a href="#suggestions" onClick={() => setView('suggestions')}>Suggestions</a>
           <a href="#gallery" onClick={() => setView('home')}>Gallery</a>
           <a href="#contact" onClick={() => setView('home')}>Contact</a>
           <a href="#admin" onClick={openAdminArea}>Admin</a>
@@ -326,6 +392,67 @@ const openGallery = (event) => {
                   ))}
                 </tbody>
               </table>
+            </div>
+          </section>
+        ) : view === 'suggestions' ? (
+          <section className="section-card">
+            <div className="section-header">
+              <div>
+                <p className="eyebrow">Resident voices</p>
+                <h3>Suggestions</h3>
+              </div>
+              <button className="secondary-btn" type="button" onClick={() => setView('home')}>Back to home</button>
+            </div>
+
+            <div className="feedback-grid">
+              <form className="auth-form feedback-form" onSubmit={handleFeedbackSubmit}>
+                <h4>Raise a complaint or provide a suggestion</h4>
+                <input
+                  type="text"
+                  placeholder="Resident Name"
+                  value={feedbackForm.residentName}
+                  onChange={(event) => setFeedbackForm({ ...feedbackForm, residentName: event.target.value })}
+                />
+                <input
+                  type="text"
+                  placeholder="House Number"
+                  value={feedbackForm.houseNumber}
+                  onChange={(event) => setFeedbackForm({ ...feedbackForm, houseNumber: event.target.value })}
+                />
+                <select
+                  value={feedbackForm.category}
+                  onChange={(event) => setFeedbackForm({ ...feedbackForm, category: event.target.value })}
+                >
+                  <option value="suggestion">Suggestion</option>
+                  <option value="complaint">Complaint</option>
+                </select>
+                <textarea
+                  placeholder="Write your complaint or suggestion"
+                  rows="5"
+                  value={feedbackForm.message}
+                  onChange={(event) => setFeedbackForm({ ...feedbackForm, message: event.target.value })}
+                />
+                <button type="submit">Submit</button>
+                {feedbackStatus ? <p className="status-text">{feedbackStatus}</p> : null}
+              </form>
+
+              <div className="feedback-list">
+                <div className={`connection-pill ${firebaseConnectionState === 'connected' ? 'connected' : 'disconnected'}`}>
+                  {firebaseConnectionState === 'connected' ? 'Syncing with Firebase' : 'Showing local data'}
+                </div>
+                {feedbackEntries.map((entry) => (
+                  <article key={entry.id} className="feedback-card">
+                    <div className="feedback-card-header">
+                      <div>
+                        <h4>{entry.residentName}</h4>
+                        <p>{entry.houseNumber}</p>
+                      </div>
+                      <span className={`feedback-tag feedback-tag-${entry.category}`}>{entry.category}</span>
+                    </div>
+                    <p className="feedback-message">{entry.message}</p>
+                  </article>
+                ))}
+              </div>
             </div>
           </section>
         ) : view === 'admin-login' ? (

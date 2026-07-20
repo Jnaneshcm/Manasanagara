@@ -4,6 +4,7 @@ import { addDoc, collection, getFirestore, onSnapshot, orderBy, query } from 'fi
 export const FIREBASE_PROJECT_ID = 'manasanagara-ac46f';
 
 const STORAGE_KEY = 'manasanagara-residents';
+const FEEDBACK_STORAGE_KEY = 'manasanagara-feedback';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'AIzaSyCO7DekNI51NPYvz_Pgng7zDaInL2rDXNc',
@@ -54,6 +55,32 @@ function writeCachedResidents(residents) {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(residents));
   } catch (error) {
     console.error('Unable to save cached residents:', error);
+  }
+}
+
+function readCachedFeedback() {
+  if (typeof window === 'undefined') {
+    return [];
+  }
+
+  try {
+    const storedValue = window.localStorage.getItem(FEEDBACK_STORAGE_KEY);
+    return storedValue ? JSON.parse(storedValue) : [];
+  } catch (error) {
+    console.error('Unable to read cached feedback:', error);
+    return [];
+  }
+}
+
+function writeCachedFeedback(feedbackEntries) {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  try {
+    window.localStorage.setItem(FEEDBACK_STORAGE_KEY, JSON.stringify(feedbackEntries));
+  } catch (error) {
+    console.error('Unable to save cached feedback:', error);
   }
 }
 
@@ -113,5 +140,64 @@ export async function saveResident(resident) {
     const nextResidents = [fallbackResident, ...readCachedResidents()];
     writeCachedResidents(nextResidents);
     return { ...fallbackResident, storedInFirebase: false, error };
+  }
+}
+
+export function subscribeToFeedback(callback) {
+  const cachedFeedback = readCachedFeedback();
+  callback(cachedFeedback);
+
+  if (!db) {
+    return () => {};
+  }
+
+  try {
+    const feedbackQuery = query(collection(db, 'feedback'), orderBy('createdAt', 'desc'));
+
+    return onSnapshot(
+      feedbackQuery,
+      (snapshot) => {
+        const feedbackEntries = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+        writeCachedFeedback(feedbackEntries);
+        callback(feedbackEntries);
+      },
+      (error) => {
+        console.error('Firestore feedback subscription error:', error);
+        connectionState = 'error';
+        callback(readCachedFeedback());
+      },
+    );
+  } catch (error) {
+    console.error('Firestore feedback setup error:', error);
+    connectionState = 'error';
+    return () => {};
+  }
+}
+
+export async function saveFeedback(feedback) {
+  const fallbackFeedback = {
+    ...feedback,
+    id: `local-feedback-${Date.now()}`,
+    createdAt: feedback.createdAt || new Date().toISOString(),
+  };
+
+  if (!db) {
+    const nextFeedback = [fallbackFeedback, ...readCachedFeedback()];
+    writeCachedFeedback(nextFeedback);
+    return { ...fallbackFeedback, storedInFirebase: false, note: 'Firebase is not available.' };
+  }
+
+  try {
+    const docRef = await addDoc(collection(db, 'feedback'), feedback);
+    const savedFeedback = { ...feedback, id: docRef.id };
+    const nextFeedback = [savedFeedback, ...readCachedFeedback()];
+    writeCachedFeedback(nextFeedback);
+    return { ...savedFeedback, storedInFirebase: true };
+  } catch (error) {
+    console.error('Unable to save feedback to Firestore:', error);
+    connectionState = 'error';
+    const nextFeedback = [fallbackFeedback, ...readCachedFeedback()];
+    writeCachedFeedback(nextFeedback);
+    return { ...fallbackFeedback, storedInFirebase: false, error };
   }
 }
